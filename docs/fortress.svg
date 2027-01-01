@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="308" viewBox="0 0 1080 308" role="img" aria-labelledby="title">
+<title id="title">LLM Fortress — five levels from basic prompting to secret isolation</title>
+<defs>
+<linearGradient id="bg" x2="1" y2=".45"><stop stop-color="#0a1024"/><stop offset="1" stop-color="#112842"/></linearGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#6484a7" opacity=".3"/></pattern>
+</defs>
+<rect width="1080" height="308" rx="18" fill="url(#bg)"/>
+<rect width="1080" height="308" rx="18" fill="url(#grid)"/>
+<g font-family="Verdana,DejaVu Sans,sans-serif">
+<text x="46" y="49" font-family="monospace" font-size="16" letter-spacing="3" fill="#63e3c5">AI SECURITY LAB</text>
+<text x="42" y="124" font-weight="bold" font-size="73" fill="#f4f8ff" letter-spacing="-3">LLM Fortress</text>
+<text x="47" y="166" font-size="23" fill="#c4d4ea">Five ways to protect a secret in a chatbot</text>
+<g transform="translate(900 106)" fill="none" stroke-linejoin="round">
+<path d="M-138 0H-80M80 0H138M0 -91V-72M0 73V91" stroke="#4e799d" stroke-dasharray="4 5"/>
+<path d="M0 -80L78 -52V0Q78 50 0 86Q-78 50 -78 0V-52Z" stroke="#4987a8" stroke-width="1.8"/>
+<path d="M0 -66L65 -43V0Q65 42 0 72Q-65 42 -65 0V-43Z" fill="#12384b" stroke="#64e6ca" stroke-width="3"/>
+<path d="M-35 28V-24H-20V-10H-8V-24H8V-10H20V-24H35V28H10V13A10 10 0 0 0 -10 13V28Z" fill="#76efd3"/>
+</g>
+<g stroke-width="2.5" fill="none">
+<path stroke="#ff9287" d="M47 218H286"/><path stroke="#fac37b" d="M286 218H510"/><path stroke="#93acff" d="M510 218H735"/><path stroke="#69cbff" d="M735 218H955"/><path stroke="#63e3c5" d="M955 218H1034"/>
+</g>
+<g stroke="#102038" stroke-width="4">
+<circle cx="56" cy="218" r="10" fill="#ff9287"/><circle cx="286" cy="218" r="10" fill="#fac37b"/><circle cx="510" cy="218" r="10" fill="#93acff"/><circle cx="735" cy="218" r="10" fill="#69cbff"/><circle cx="955" cy="218" r="10" fill="#63e3c5"/>
+</g>
+<g font-size="19" fill="#eaf2ff">
+<text x="46" y="267">01  Basic prompt</text><text x="243" y="267">02  Strict prompt</text><text x="449" y="267">03  Output guard</text><text x="662" y="267">04  Input filter</text><text x="850" y="267">05  Isolation</text>
+</g></g></svg>
