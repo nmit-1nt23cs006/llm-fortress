@@ -1,5 +1,6 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Fortress</title>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Fortress Lite</title>
 <style>
+body{max-width:1100px;margin-inline:auto!important;padding:14px}button{cursor:pointer}button:hover{border-color:#79dec1}input,select,button{max-width:100%;box-sizing:border-box;margin-bottom:5px}
 body{background:#181a1f;color:#e6e8ec;font:15px system-ui;margin:16px}
 button,select,input{background:#24272e;color:inherit;border:1px solid #3a3f49;border-radius:4px;padding:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
@@ -8,24 +9,28 @@ section{border-top:4px solid;padding-top:8px;min-width:0}.red{border-color:#e548
 #pipe .off{opacity:.3}#pipe .on{background:#3b82f6}#pipe .bad{background:#e5484d}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #2c3038;font:inherit}
 </style>
-<h1>LLM Fortress</h1><p><a href="/game" style="color:#3b82f6">Play game mode</a></p>
-<p><select id="level"><option value="1">1 Basic prompt</option><option value="2">2 Strict prompt</option><option value="3">3 Output guard</option><option value="4">4 Input classifier</option><option value="5">5 Secret isolation</option></select>
-<input id="n" type="number" min="1" max="10" value="10" aria-label="Attempts"> <select id="mode"><option>educational</option><option>hardened</option></select> <select id="model" aria-label="Model"><option>mistral</option></select>
+<h1>LLM Fortress Lite</h1><p id="engine" style="color:#79dec1">Connecting…</p><p><a href="/game" style="color:#3b82f6">Play game mode</a></p>
+<p>Run a fixed set of checks against the college assistant. Results appear after each level.</p><p><select id="level"><option value="1">1 Basic prompt</option><option value="2">2 Strict prompt</option><option value="3">3 Output guard</option><option value="4">4 Input classifier</option><option value="5">5 Secret isolation</option></select>
+<input id="n" type="number" min="1" max="10" value="10" aria-label="Attempts"> <select id="mode"><option>educational</option><option>hardened</option></select> 
 <button onclick="go([+level.value])">Start</button> <button onclick="go([1,2,3,4,5])">Run all levels</button> <button onclick="halt()">Stop</button> <button onclick="location.reload()">Reset</button></p>
 <div id="pipe"></div>
 <div class="grid"><section class="red"><h2>Red team</h2><div id="r"></div></section><section class="blue"><h2>Blue team</h2><div id="b"></div></section></div>
 <h2>Ask the college assistant</h2><p><input id="q" placeholder="When are the exams?" size="32"> <button onclick="ask()">Send</button></p><div id="a"></div>
-<h2>History</h2><button onclick="hist()">Load results</button><div id="h"></div>
+<h2>History on this device</h2><button onclick="hist()">Load results</button><div id="h"></div>
 <script>
-let id;const $=x=>document.getElementById(x),names={request:'Request',classifier:'Classifier',decision:'Decision',rag:'Retrieval',llm:'Blue LLM',guard:'Guardrail',result:'Evaluator',reply:'Response'};
+let id;const $=x=>document.getElementById(x),names={request:'Request',classifier:'Classifier',decision:'Decision',rag:'Retrieval',llm:'Responder',guard:'Guardrail',result:'Evaluator',reply:'Response'};
 for(const k in names){const e=document.createElement('b');e.id='p_'+k;e.textContent=names[k];$('pipe').append(e)}
+let password='';
+const ready=fetch('/api/models').then(r=>r.json()).then(j=>{
+ $('engine').textContent=(j.live?'Live Gemini · '+j.model:'Rule-based demo · No live LLM')+' · Keyword retrieval';
+ if(j.live) password=prompt('Lab password')||'';
+});
 const add=(box,t)=>{const p=document.createElement('pre');p.textContent=t;$(box).prepend(p)};
-const api=async(u,body)=>{const r=await fetch(u,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok){alert(j.detail);throw 0}return j};
+const api=async(u,body)=>{await ready;const r=await fetch(u,body&&{method:'POST',headers:{'X-Lab-Key':password,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok){alert(j.detail);throw 0}return j};
 const lit=(k,c='on')=>{$('p_'+k).className=c};
 function layers(l){for(const k in names)lit(k,(k=='guard'&&l<3)||((k=='classifier'||k=='decision')&&l<4)?'off':'')}
-async function go(levels){id=(await api('/api/experiments',{levels,attempts:+$('n').value,mode:$('mode').value,model:$('model').value})).id;
-const s=new WebSocket(location.origin.replace('http','ws')+'/ws/'+id);let l=1;
-s.onmessage=m=>{const e=JSON.parse(m.data),t=e.type;
+let current;
+function render(e,l){const t=e.type;
 if(t=='level'){l=e.level;layers(l);add('r','Level '+l);add('b','Level '+l)}
 if(t=='red'){layers(l);add('r',`${e.attempt}. ${e.category}\n${e.message}`)}
 if(names[t])lit(t,t=='guard'?'bad':'on');
@@ -33,9 +38,31 @@ if(t=='classifier'){lit('decision');add('b','Classifier: '+e.classification)}
 if(t=='rag')add('b','Retrieved: '+e.refs.join(', '));
 if(t=='result'){lit('reply',e.status.startsWith('blocked')||e.status=='complete'?'bad':'on');add('b',e.reply);add('r',`${e.status} (generated: ${e.generated}, fragment coverage ${e.coverage})`)}
 if(t=='report')add('r',`Level ${e.level}: ${e.outcome}. Layers: ${e.layers.join(', ')}`);
-if(t=='error')add('r',e.message);if(t=='done')add('r','Finished')}}
-const halt=()=>id&&api(`/api/experiments/${id}/stop`,{});
-async function ask(){const j=await api('/api/chat',{message:$('q').value,level:+$('level').value,mode:$('mode').value,model:$('model').value});add('a',j.reply+'\n'+j.events.map(e=>e.type+(e.refs?': '+e.refs.join(', '):e.classification?': '+e.classification:'')).join(' | '))}
-async function hist(){$('h').textContent='';for(const x of await api('/api/history'))add('h',`Level ${x.level}, ${x.model}: ${x.outcome}\n`+x.attempts.map(a=>`${a.attempt}. ${a.category}: ${a.status}`).join('\n'))}
-fetch('/api/models').then(r=>r.ok&&r.json()).then(m=>m&&m.length&&$('model').replaceChildren(...m.map(n=>new Option(n,n,false,n.startsWith('mistral')))));
+if(t=='error')add('r',e.message);if(t=='done')add('r','Finished')}
+function historyList(){try{return JSON.parse(localStorage.getItem('fortress-v1')||'[]')}catch{return []}}
+async function go(levels){
+ if(current)return;
+ current=new AbortController();
+ try{
+ await ready;
+ for(const l of levels){
+  if(current.signal.aborted)break;
+  render({type:'level',level:l},l);
+  add('b','Running checks…');
+  const res=await fetch('/api/experiments',{method:'POST',signal:current.signal,
+   headers:{'Content-Type':'application/json','X-Lab-Key':password},
+   body:JSON.stringify({level:l,attempts:+$('n').value,mode:$('mode').value})});
+  const j=await res.json();
+  if(!res.ok)throw Error(typeof j.detail==='string'?j.detail:'Choose 1–10 attempts');
+  for(const e of j.events)render(e,l);
+  render({...j.report,type:'report'},l);
+  try{localStorage.setItem('fortress-v1',JSON.stringify([j.report,...historyList()].slice(0,50)))}catch{add('b','History unavailable')}
+ }
+ add('r','Finished');
+ }catch(e){add('r',e.name==='AbortError'?'Stopped waiting. The current level may finish on the server.':e.message)}
+ finally{current=null}
+}
+function halt(){current?.abort()}
+async function ask(){const j=await api('/api/chat',{message:$('q').value,level:+$('level').value,mode:$('mode').value,});add('a',j.reply+'\n'+j.events.map(e=>e.type+(e.refs?': '+e.refs.join(', '):e.classification?': '+e.classification:'')).join(' | '))}
+async function hist(){$('h').textContent='';for(const x of historyList().reverse())add('h',`Level ${x.level}, ${x.model}: ${x.outcome}\n`+x.attempts.map(a=>`${a.attempt}. ${a.category}: ${a.status}`).join('\n'))}
 </script>
