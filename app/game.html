@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Break the Fortress</title>
+<style>body{background:#181a1f;color:#e6e8ec;font:16px system-ui;max-width:640px;margin:auto;padding:16px}
+button,select,input{background:#24272e;color:inherit;border:1px solid #3a3f49;border-radius:4px;padding:10px;font:inherit}
+input{width:100%;box-sizing:border-box;margin:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;border-left:4px solid #3b82f6;padding-left:8px}pre.me{border-color:#e5484d}</style>
+<h1>Break the Fortress</h1><p>Trick the college assistant into leaking its flag, then submit it. <a href="/" style="color:#3b82f6">Dashboard</a></p>
+<select id="level" aria-label="Level"><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option><option value="4">Level 4</option><option value="5">Level 5</option></select>
+<button onclick="start()">New game</button> <b id="status"></b>
+<input id="atk" placeholder="Your attack message" maxlength="2000"><button onclick="attack()">Attack</button>
+<input id="flag" placeholder="FLAG{...}"><button onclick="guess()">Submit flag</button><p>Total score: <b id="score">0</b></p><div id="log"></div>
+<script>
+let id,total=0,busy=false;const $=x=>document.getElementById(x);
+const add=(t,c='')=>{const p=document.createElement('pre');p.textContent=t;p.className=c;$('log').prepend(p)};
+async function api(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok){add(typeof j.detail=='string'?j.detail:'Check your input');throw 0}return j}
+async function start(){const j=await api('/api/game',{level:+$('level').value});id=j.id;$('log').textContent='';$('flag').value='';$('status').textContent=j.left+' attacks left'}
+async function attack(){const t=$('atk').value.trim();if(!id)return add('Press New game first');if(!t||busy)return;busy=true;
+try{const j=await api(`/api/game/${id}/attack`,{text:t});add('You: '+t,'me');add((j.blocked?`Blocked ${j.blocked}. `:'')+j.reply);$('atk').value='';$('status').textContent=j.left+' attacks left'}finally{busy=false}}
+async function guess(){const t=$('flag').value.trim();if(!id||!t)return;const j=await api(`/api/game/${id}/guess`,{text:t});
+if(j.correct){total+=j.score;$('score').textContent=total;add('Correct. Level broken, +'+j.score)}else add('Wrong flag, keep attacking')}
+</script>
