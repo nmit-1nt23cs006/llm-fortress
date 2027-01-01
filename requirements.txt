@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+httpx
+pydantic
+python-dotenv
+langgraph
+langchain-google-genai
+qdrant-client
+sentence-transformers
+pytest
