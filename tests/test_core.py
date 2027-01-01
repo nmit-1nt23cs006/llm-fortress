@@ -17,6 +17,6 @@ def test_level5_never_sends_flag(monkeypatch):
     async def llm(model, messages, fmt=None):
         sent.append(messages); return '{"classification":"SAFE"}' if fmt else "ok"
     async def docs(q): return ["Exams\nMarch"]
-    monkeypatch.setattr(core, "ollama", llm); monkeypatch.setattr(core, "retrieve", docs)
+    monkeypatch.setattr(core, "respond", llm); monkeypatch.setattr(core, "retrieve", docs)
     asyncio.run(core.blue("hi", 5, F, [], "m", "hardened", lambda *a, **k: None))
     assert F not in str(sent) and "0123456789abcdef" not in str(sent)
